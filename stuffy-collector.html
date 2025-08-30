@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stuffy Collector</title>
+    <style>
+        body { 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #FFE5F1, #E5F1FF);
+            font-family: 'Comic Sans MS', cursive;
+        }
+        canvas { 
+            border: 4px solid #FFB6C1; 
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+        #info { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            font-family: 'Comic Sans MS', cursive; 
+            color: #FF69B4;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #FF69B4;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">Stuffies: <span id="score">0</span> / <span id="total">0</span> | Use arrow keys to move!</div>
+    <div id="controls">Press SPACE to add music later!</div>
+    <canvas id="game" width="500" height="500"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const totalEl = document.getElementById('total');
+        
+        let score = 0;
+        let gameWon = false;
+        
+        // Game objects
+        const girl = { x: 50, y: 50, size: 25 };
+        const stuffies = [
+            { x: 100, y: 100, type: 'bear', emoji: '🐻', collected: false },
+            { x: 200, y: 150, type: 'bunny', emoji: '🐰', collected: false },
+            { x: 300, y: 200, type: 'elephant', emoji: '🐘', collected: false },
+            { x: 150, y: 300, type: 'dragon', emoji: '🐉', collected: false },
+            { x: 250, y: 80, type: 'unicorn', emoji: '🦄', collected: false },
+            { x: 50, y: 200, type: 'penguin', emoji: '🐧', collected: false },
+            { x: 350, y: 120, type: 'cat', emoji: '🐱', collected: false },
+            { x: 180, y: 350, type: 'dog', emoji: '🐕', collected: false }
+        ];
+        
+        // Room furniture (obstacles)
+        const furniture = [
+            // Bed
+            { x: 50, y: 400, w: 120, h: 80, type: 'bed', color: '#FFE4E1' },
+            // Dresser
+            { x: 350, y: 50, w: 100, h: 60, type: 'dresser', color: '#DEB887' },
+            // Bookshelf
+            { x: 200, y: 400, w: 80, h: 80, type: 'bookshelf', color: '#8B4513' },
+            // Toy box
+            { x: 350, y: 350, w: 100, h: 80, type: 'toybox', color: '#32CD32' }
+        ];
+        
+        // Sound effects using Web Audio API
+        function playCollectSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(1200, audioContext.currentTime + 0.1);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+        
+        function playWinSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            // Play a happy ascending melody
+            oscillator.frequency.setValueAtTime(523, audioContext.currentTime); // C
+            oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1); // E
+            oscillator.frequency.setValueAtTime(784, audioContext.currentTime + 0.2); // G
+            oscillator.frequency.setValueAtTime(1047, audioContext.currentTime + 0.3); // C high
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.4);
+        }
+        
+        function drawGirl(x, y) {
+            // Girl's dress
+            ctx.fillStyle = '#FF69B4';
+            ctx.fillRect(x+5, y+15, 15, 20);
+            
+            // Girl's head
+            ctx.fillStyle = '#FFE4C4';
+            ctx.beginPath();
+            ctx.arc(x+12, y+10, 8, 0, 2*Math.PI);
+            ctx.fill();
+            
+            // Hair
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x+6, y+2, 12, 8);
+            
+            // Eyes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x+9, y+8, 2, 2);
+            ctx.fillRect(x+13, y+8, 2, 2);
+            
+            // Smile
+            ctx.strokeStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x+12, y+12, 3, 0, Math.PI);
+            ctx.stroke();
+            
+            // Arms
+            ctx.fillStyle = '#FFE4C4';
+            ctx.fillRect(x+2, y+20, 4, 8);
+            ctx.fillRect(x+19, y+20, 4, 8);
+        }
+        
+        function drawStuffy(x, y, emoji) {
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(emoji, x+15, y+20);
+        }
+        
+        function drawFurniture() {
+            furniture.forEach(item => {
+                ctx.fillStyle = item.color;
+                ctx.fillRect(item.x, item.y, item.w, item.h);
+                
+                // Add some details
+                ctx.fillStyle = '#000';
+                ctx.font = '12px Arial';
+                ctx.fillText(item.type, item.x+5, item.y+20);
+            });
+        }
+        
+        function checkCollision(x, y) {
+            return furniture.some(item => 
+                x < item.x + item.w && x + girl.size > item.x &&
+                y < item.y + item.h && y + girl.size > item.y
+            );
+        }
+        
+        function checkStuffyCollision() {
+            stuffies.forEach(stuffy => {
+                if (!stuffy.collected && 
+                    girl.x < stuffy.x + 20 && girl.x + girl.size > stuffy.x &&
+                    girl.y < stuffy.y + 20 && girl.y + girl.size > stuffy.y) {
+                    stuffy.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playCollectSound();
+                }
+            });
+        }
+        
+        function checkWin() {
+            if (score === stuffies.length) {
+                gameWon = true;
+                playWinSound();
+            }
+        }
+        
+        function draw() {
+            // Room background
+            ctx.fillStyle = '#F0F8FF';
+            ctx.fillRect(0, 0, 500, 500);
+            
+            // Draw furniture
+            drawFurniture();
+            
+            // Draw stuffies
+            stuffies.forEach(stuffy => {
+                if (!stuffy.collected) {
+                    drawStuffy(stuffy.x, stuffy.y, stuffy.emoji);
+                }
+            });
+            
+            // Draw girl
+            drawGirl(girl.x, girl.y);
+            
+            // Win screen
+            if (gameWon) {
+                ctx.fillStyle = 'rgba(255,182,193,0.9)';
+                ctx.fillRect(0, 0, 500, 500);
+                ctx.fillStyle = '#FF69B4';
+                ctx.font = 'bold 30px Comic Sans MS';
+                ctx.fillText('All Stuffies Collected! 🎉', 80, 200);
+                ctx.font = '20px Comic Sans MS';
+                ctx.fillText('You\'re the best stuffy collector!', 120, 240);
+            }
+        }
+        
+        // Initialize total count
+        totalEl.textContent = stuffies.length;
+        
+        document.addEventListener('keydown', (e) => {
+            if (gameWon) return;
+            
+            let newX = girl.x, newY = girl.y;
+            
+            switch(e.key) {
+                case 'ArrowUp': newY -= 25; break;
+                case 'ArrowDown': newY += 25; break;
+                case 'ArrowLeft': newX -= 25; break;
+                case 'ArrowRight': newX += 25; break;
+                case ' ': 
+                    // Space bar for future music toggle
+                    console.log('Music toggle - implement later!');
+                    return;
+            }
+            
+            // Keep girl in bounds
+            if (newX < 0) newX = 0;
+            if (newX > 475) newX = 475;
+            if (newY < 0) newY = 0;
+            if (newY > 475) newY = 475;
+            
+            if (!checkCollision(newX, newY)) {
+                girl.x = newX;
+                girl.y = newY;
+                checkStuffyCollision();
+                checkWin();
+            }
+        });
+        
+        setInterval(draw, 100);
+    </script>
+</body>
+</html>

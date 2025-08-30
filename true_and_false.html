@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animal Trivia Game</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+        
+        .score {
+            font-size: 1.2em;
+            color: #718096;
+            margin-bottom: 20px;
+        }
+        
+        .animal-image {
+            width: 300px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin: 20px 0;
+            border: 3px solid #e2e8f0;
+        }
+        
+        .question {
+            font-size: 1.3em;
+            color: #2d3748;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        
+        .options {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .option {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+        }
+        
+        .option:hover {
+            background: #edf2f7;
+            border-color: #cbd5e0;
+            transform: translateY(-2px);
+        }
+        
+        .option.correct {
+            background: #c6f6d5;
+            border-color: #68d391;
+            color: #22543d;
+        }
+        
+        .option.incorrect {
+            background: #fed7d7;
+            border-color: #fc8181;
+            color: #742a2a;
+        }
+        
+        .next-btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s ease;
+        }
+        
+        .next-btn:hover {
+            background: #3182ce;
+        }
+        
+        .next-btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+        
+        .game-over {
+            font-size: 1.5em;
+            color: #4a5568;
+            margin: 20px 0;
+        }
+        
+        .restart-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🐾 Animal Trivia! 🐾</h1>
+        <div class="score">Score: <span id="score">0</span> / <span id="total">0</span></div>
+        
+        <div id="game-area">
+            <img id="animal-image" class="animal-image" src="" alt="Animal">
+            <div class="question">Which fact about this animal is TRUE?</div>
+            <div class="options" id="options"></div>
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+        </div>
+        
+        <div id="game-over" style="display: none;">
+            <div class="game-over">🎉 Game Complete! 🎉</div>
+            <div class="score">Final Score: <span id="final-score">0</span> / <span id="final-total">0</span></div>
+            <button class="restart-btn" onclick="restartGame()">Play Again!</button>
+        </div>
+    </div>
+
+    <script>
+        const gameData = [
+            {
+                animal: "Elephant",
+                image: "https://images.unsplash.com/photo-1557050543-4d5f2e07c346?w=400&h=300&fit=crop",
+                facts: [
+                    "Elephants can recognize themselves in mirrors",
+                    "Elephants have 4 knees",
+                    "Elephants can run faster than cheetahs",
+                    "Elephants are the only mammals that can't jump"
+                ],
+                correct: 0
+            },
+            {
+                animal: "Giraffe",
+                image: "https://images.unsplash.com/photo-1547721064-da6cfb341d50?w=400&h=300&fit=crop",
+                facts: [
+                    "Giraffes have the same number of neck bones as humans",
+                    "Giraffes can swim across rivers",
+                    "Giraffes sleep standing up",
+                    "Giraffes have blue tongues to protect from sunburn"
+                ],
+                correct: 0
+            },
+            {
+                animal: "Penguin",
+                image: "https://images.unsplash.com/photo-1551986782-d0169b3f8fa7?w=400&h=300&fit=crop",
+                facts: [
+                    "Penguins can jump 6 feet out of water",
+                    "Penguins have feathers, not fur",
+                    "Penguins can fly short distances",
+                    "Penguins are found only in Antarctica"
+                ],
+                correct: 1
+            },
+            {
+                animal: "Lion",
+                image: "https://images.unsplash.com/photo-1549366021-9f761d450615?w=400&h=300&fit=crop",
+                facts: [
+                    "Lions can run up to 50 miles per hour",
+                    "Lions are the only cats that live in groups",
+                    "Lions can climb trees easily",
+                    "Lions hunt mostly during the day"
+                ],
+                correct: 1
+            },
+            {
+                animal: "Dolphin",
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop",
+                facts: [
+                    "Dolphins can see colors underwater",
+                    "Dolphins sleep with one eye open",
+                    "Dolphins can breathe through their skin",
+                    "Dolphins are the smartest animals on Earth"
+                ],
+                correct: 1
+            },
+            {
+                animal: "Kangaroo",
+                image: "https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?w=400&h=300&fit=crop",
+                facts: [
+                    "Kangaroos can hop backwards",
+                    "Kangaroos can't walk backwards",
+                    "Kangaroos have pouches on their backs",
+                    "Kangaroos are the fastest land animals"
+                ],
+                correct: 1
+            },
+            {
+                animal: "Panda",
+                image: "https://images.unsplash.com/photo-1549366021-9f761d450615?w=400&h=300&fit=crop",
+                facts: [
+                    "Pandas have 6 fingers on each paw",
+                    "Pandas spend 14 hours a day eating",
+                    "Pandas are excellent swimmers",
+                    "Pandas are actually bears, not raccoons"
+                ],
+                correct: 1
+            },
+            {
+                animal: "Tiger",
+                image: "https://images.unsplash.com/photo-1549366021-9f761d450615?w=400&h=300&fit=crop",
+                facts: [
+                    "Tigers have striped skin, not just fur",
+                    "Tigers can run faster than lions",
+                    "Tigers are excellent tree climbers",
+                    "Tigers are the largest cat species"
+                ],
+                correct: 0
+            },
+            {
+                animal: "Gorilla",
+                image: "https://images.unsplash.com/photo-1549366021-9f761d450615?w=400&h=300&fit=crop",
+                facts: [
+                    "Gorillas can use tools in the wild",
+                    "Gorillas are stronger than 10 humans",
+                    "Gorillas build nests to sleep in",
+                    "Gorillas are herbivores"
+                ],
+                correct: 2
+            },
+            {
+                animal: "Octopus",
+                image: "https://images.unsplash.com/photo-1549366021-9f761d450615?w=400&h=300&fit=crop",
+                facts: [
+                    "Octopuses have 3 hearts",
+                    "Octopuses can change color instantly",
+                    "Octopuses are invertebrates",
+                    "Octopuses can live on land for short periods"
+                ],
+                correct: 0
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        function startGame() {
+            currentQuestion = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQuestion >= gameData.length) {
+                endGame();
+                return;
+            }
+
+            const question = gameData[currentQuestion];
+            document.getElementById('animal-image').src = question.image;
+            document.getElementById('score').textContent = score;
+            document.getElementById('total').textContent = currentQuestion;
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            
+            question.facts.forEach((fact, index) => {
+                const option = document.createElement('div');
+                option.className = 'option';
+                option.textContent = `${String.fromCharCode(65 + index)}) ${fact}`;
+                option.onclick = () => selectOption(index);
+                optionsContainer.appendChild(option);
+            });
+            
+            document.getElementById('next-btn').disabled = true;
+            answered = false;
+        }
+
+        function selectOption(selectedIndex) {
+            if (answered) return;
+            
+            answered = true;
+            const question = gameData[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach((option, index) => {
+                if (index === question.correct) {
+                    option.classList.add('correct');
+                } else if (index === selectedIndex && selectedIndex !== question.correct) {
+                    option.classList.add('incorrect');
+                }
+            });
+            
+            if (selectedIndex === question.correct) {
+                score++;
+            }
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('next-btn').disabled = false;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            showQuestion();
+        }
+
+        function endGame() {
+            document.getElementById('game-area').style.display = 'none';
+            document.getElementById('game-over').style.display = 'block';
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-total').textContent = gameData.length;
+        }
+
+        function restartGame() {
+            document.getElementById('game-area').style.display = 'block';
+            document.getElementById('game-over').style.display = 'none';
+            startGame();
+        }
+
+        // Start the game when page loads
+        startGame();
+    </script>
+</body>
+</html>

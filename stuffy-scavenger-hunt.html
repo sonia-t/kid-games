@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stuffy Scavenger Hunt</title>
+    <style>
+        body { 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            background: linear-gradient(135deg, #FFE5F1, #E5F1FF);
+            font-family: 'Comic Sans MS', cursive;
+        }
+        canvas { 
+            border: 4px solid #FFB6C1; 
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+        #info { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            font-family: 'Comic Sans MS', cursive; 
+            color: #FF69B4;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        #clue {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            font-family: 'Comic Sans MS', cursive;
+            color: #FF69B4;
+            font-size: 16px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            max-width: 300px;
+        }
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            color: #FF69B4;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">Stuffies Found: <span id="score">0</span> / <span id="total">0</span> | Use arrow keys to move!</div>
+    <div id="clue">Find your hidden stuffies! Look under furniture and in containers!</div>
+    <div id="controls">Press SPACE near furniture to search!</div>
+    <canvas id="game" width="500" height="500"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const totalEl = document.getElementById('total');
+        const clueEl = document.getElementById('clue');
+        
+        let score = 0;
+        let gameWon = false;
+        let currentClue = 0;
+        
+        const clues = [
+            "Look under the bed for something soft and cuddly!",
+            "Check the toy box - it's full of surprises!",
+            "The dresser might have something hiding in the drawers!",
+            "Behind the bookshelf could be a secret friend!",
+            "Under the rug might be a cozy hiding spot!",
+            "The closet is a great place to hide stuffies!",
+            "Check behind the curtains!",
+            "Maybe something is hiding in the laundry basket!"
+        ];
+        
+        // Game objects
+        const girl = { x: 50, y: 50, size: 25 };
+        const stuffies = [
+            { x: 80, y: 420, type: 'bear', emoji: '🐻', collected: false, location: 'under bed' },
+            { x: 380, y: 380, type: 'bunny', emoji: '🐰', collected: false, location: 'toy box' },
+            { x: 380, y: 80, type: 'elephant', emoji: '🐘', collected: false, location: 'dresser' },
+            { x: 240, y: 420, type: 'dragon', emoji: '🐉', collected: false, location: 'bookshelf' },
+            { x: 120, y: 80, type: 'unicorn', emoji: '🦄', collected: false, location: 'rug' },
+            { x: 50, y: 300, type: 'penguin', emoji: '🐧', collected: false, location: 'closet' },
+            { x: 420, y: 200, type: 'cat', emoji: '🐱', collected: false, location: 'curtains' },
+            { x: 200, y: 200, type: 'dog', emoji: '🐕', collected: false, location: 'laundry' }
+        ];
+        
+        // Room furniture (searchable)
+        const furniture = [
+            // Bed
+            { x: 50, y: 400, w: 120, h: 80, type: 'bed', color: '#FFE4E1', searchable: true },
+            // Dresser
+            { x: 350, y: 50, w: 100, h: 60, type: 'dresser', color: '#DEB887', searchable: true },
+            // Bookshelf
+            { x: 200, y: 400, w: 80, h: 80, type: 'bookshelf', color: '#8B4513', searchable: true },
+            // Toy box
+            { x: 350, y: 350, w: 100, h: 80, type: 'toy box', color: '#32CD32', searchable: true },
+            // Rug
+            { x: 100, y: 60, w: 80, h: 60, type: 'rug', color: '#F5DEB3', searchable: true },
+            // Closet
+            { x: 30, y: 280, w: 60, h: 100, type: 'closet', color: '#8B7355', searchable: true },
+            // Curtains
+            { x: 400, y: 180, w: 60, h: 80, type: 'curtains', color: '#DDA0DD', searchable: true },
+            // Laundry basket
+            { x: 180, y: 180, w: 60, h: 60, type: 'laundry', color: '#F0E68C', searchable: true }
+        ];
+        
+        // Sound effects using Web Audio API
+        function playCollectSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(1200, audioContext.currentTime + 0.1);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+        
+        function playWinSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            // Play a happy ascending melody
+            oscillator.frequency.setValueAtTime(523, audioContext.currentTime); // C
+            oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1); // E
+            oscillator.frequency.setValueAtTime(784, audioContext.currentTime + 0.2); // G
+            oscillator.frequency.setValueAtTime(1047, audioContext.currentTime + 0.3); // C high
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.4);
+        }
+        
+        function drawGirl(x, y) {
+            // Girl emoji
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('👧', x+12, y+20);
+        }
+        
+        function drawStuffy(x, y, emoji) {
+            ctx.font = '25px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(emoji, x+12, y+18);
+        }
+        
+        function drawFurniture() {
+            furniture.forEach(item => {
+                ctx.fillStyle = item.color;
+                ctx.fillRect(item.x, item.y, item.w, item.h);
+                
+                // Add some details
+                ctx.fillStyle = '#000';
+                ctx.font = '12px Arial';
+                ctx.fillText(item.type, item.x+5, item.y+20);
+                
+                // Add search indicator
+                if (item.searchable) {
+                    ctx.fillStyle = '#FF69B4';
+                    ctx.font = '10px Arial';
+                    ctx.fillText('Press SPACE', item.x+5, item.y+35);
+                }
+            });
+        }
+        
+        function checkNearFurniture() {
+            return furniture.find(item => 
+                Math.abs(girl.x - (item.x + item.w/2)) < 40 &&
+                Math.abs(girl.y - (item.y + item.h/2)) < 40
+            );
+        }
+        
+        function searchFurniture() {
+            const nearby = checkNearFurniture();
+            if (nearby && nearby.searchable) {
+                // Find stuffies in this location
+                const foundStuffies = stuffies.filter(stuffy => 
+                    !stuffy.collected && stuffy.location === nearby.type
+                );
+                
+                if (foundStuffies.length > 0) {
+                    foundStuffies.forEach(stuffy => {
+                        stuffy.collected = true;
+                        score++;
+                        playCollectSound();
+                    });
+                    
+                    // Show next clue
+                    if (currentClue < clues.length - 1) {
+                        currentClue++;
+                        clueEl.textContent = clues[currentClue];
+                    }
+                    
+                    scoreEl.textContent = score;
+                } else {
+                    clueEl.textContent = "Nothing found here... try somewhere else!";
+                    setTimeout(() => {
+                        clueEl.textContent = clues[currentClue];
+                    }, 2000);
+                }
+            }
+        }
+        
+        function checkWin() {
+            if (score === stuffies.length) {
+                gameWon = true;
+                playWinSound();
+            }
+        }
+        
+        function draw() {
+            // Room background
+            ctx.fillStyle = '#F0F8FF';
+            ctx.fillRect(0, 0, 500, 500);
+            
+            // Draw furniture
+            drawFurniture();
+            
+            // Draw stuffies (only if collected - they appear when found)
+            stuffies.forEach(stuffy => {
+                if (stuffy.collected) {
+                    drawStuffy(stuffy.x, stuffy.y, stuffy.emoji);
+                }
+            });
+            
+            // Draw girl
+            drawGirl(girl.x, girl.y);
+            
+            // Win screen
+            if (gameWon) {
+                ctx.fillStyle = 'rgba(255,182,193,0.9)';
+                ctx.fillRect(0, 0, 500, 500);
+                ctx.fillStyle = '#FF69B4';
+                ctx.font = 'bold 30px Comic Sans MS';
+                ctx.fillText('All Stuffies Found! 🎉', 80, 200);
+                ctx.font = '20px Comic Sans MS';
+                ctx.fillText('You\'re the best detective!', 120, 240);
+            }
+        }
+        
+        // Initialize total count
+        totalEl.textContent = stuffies.length;
+        
+        document.addEventListener('keydown', (e) => {
+            if (gameWon) return;
+            
+            let newX = girl.x, newY = girl.y;
+            
+            switch(e.key) {
+                case 'ArrowUp': newY -= 25; break;
+                case 'ArrowDown': newY += 25; break;
+                case 'ArrowLeft': newX -= 25; break;
+                case 'ArrowRight': newX += 25; break;
+                case ' ': 
+                    searchFurniture();
+                    return;
+            }
+            
+            // Keep girl in bounds
+            if (newX < 0) newX = 0;
+            if (newX > 475) newX = 475;
+            if (newY < 0) newY = 0;
+            if (newY > 475) newY = 475;
+            
+            girl.x = newX;
+            girl.y = newY;
+            checkWin();
+        });
+        
+        setInterval(draw, 100);
+    </script>
+</body>
+</html>
+
