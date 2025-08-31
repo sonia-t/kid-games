@@ -18,6 +18,8 @@
         <button onclick="selectLevel(3)">Level 3: Raccoon</button>
         <button onclick="selectLevel(4)">Level 4: Frog</button>
         <button onclick="selectLevel(5)">Level 5: Taylor</button>
+        <button onclick="selectLevel(6)">Level 6: Fairy</button>
+        <button onclick="selectLevel(7)">Level 7: Chicken</button>
     </div>
     <canvas id="game" width="400" height="400"></canvas>
 
@@ -106,6 +108,8 @@
         const raccoon = { x: 50, y: 50, size: 12 };
         const frog = { x: 50, y: 50, size: 12 };
         const taylor = { x: 50, y: 50, size: 18 };
+        const fairy = { x: 50, y: 50, size: 16 };
+        const chicken = { x: 50, y: 50, size: 14 };
         const exit = { x: 350, y: 350, size: 30 };
         
         // Level 1: Carrots
@@ -166,6 +170,30 @@
             { x: 50, y: 350, collected: false, type: '⭐' },  // Star
             { x: 200, y: 350, collected: false, type: '🎶' }, // Musical notes
             { x: 280, y: 350, collected: false, type: '💎' }  // Diamond - moved away from exit
+        ];
+        
+        // Level 6: Flowers
+        const flowers = [
+            { x: 50, y: 50, collected: false, type: '🌹', color: '#FF0000' },   // Red rose
+            { x: 200, y: 50, collected: false, type: '🌻', color: '#FFD700' },  // Yellow sunflower
+            { x: 350, y: 50, collected: false, type: '🌷', color: '#FF69B4' },  // Pink tulip
+            { x: 50, y: 200, collected: false, type: '🌼', color: '#FFFF00' },  // Yellow daisy
+            { x: 350, y: 200, collected: false, type: '🌸', color: '#FFB6C1' }, // Cherry blossom
+            { x: 50, y: 350, collected: false, type: '🌺', color: '#FF1493' },  // Hibiscus
+            { x: 200, y: 350, collected: false, type: '🌿', color: '#228B22' }, // Green fern
+            { x: 280, y: 350, collected: false, type: '🌱', color: '#32CD32' }  // Sprout - moved away from exit
+        ];
+        
+        // Level 7: Eggs
+        const eggs = [
+            { x: 50, y: 50, collected: false, color: '#F5F5DC', type: 'white' },   // White egg
+            { x: 200, y: 50, collected: false, color: '#D2B48C', type: 'brown' },  // Brown egg
+            { x: 350, y: 50, collected: false, color: '#B0E0E6', type: 'blue' },  // Light blue egg
+            { x: 50, y: 200, collected: false, color: '#F0E68C', type: 'yellow' },  // Light yellow egg
+            { x: 350, y: 200, collected: false, color: '#DEB887', type: 'tan' }, // Tan egg
+            { x: 50, y: 350, collected: false, color: '#F5DEB3', type: 'cream' },  // Cream egg
+            { x: 200, y: 350, collected: false, color: '#DDA0DD', type: 'speckled' }, // Speckled egg
+            { x: 280, y: 350, collected: false, color: '#F4A460', type: 'buff' }  // Buff egg - moved away from exit
         ];
         
         // Maze walls (thinner for more space)
@@ -263,8 +291,20 @@
         function drawTaylor(x, y) {
             // Taylor Swift character using downloaded image - 1.5x bigger with aspect ratio
             const img = new Image();
-            img.src = 'taylor_swift_pic.jpeg';
+            img.src = 'images/taylor_swift_pic.jpeg';
             ctx.drawImage(img, x-6, y-6, 36, 36);
+        }
+        
+        function drawFairy(x, y) {
+            // Simple emoji fairy
+            ctx.font = '16px Arial';
+            ctx.fillText('🧚', x, y+12);
+        }
+        
+        function drawChicken(x, y) {
+            // Simple emoji chicken
+            ctx.font = '16px Arial';
+            ctx.fillText('🐔', x, y+12);
         }
         
         function drawCarrot(x, y, color = '#FFA500') {
@@ -317,6 +357,43 @@
             ctx.fillText(type, x+2, y+12);
         }
         
+        function drawFlower(x, y, type, color) {
+            // Simple emoji flower
+            ctx.font = '16px Arial';
+            ctx.fillText(type, x+2, y+12);
+        }
+        
+        function drawEgg(x, y, color, type) {
+            // Egg shape
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.ellipse(x+7, y+10, 6, 8, 0, 0, 2*Math.PI);
+            ctx.fill();
+            
+            // Speckles for speckled egg
+            if (type === 'speckled') {
+                ctx.fillStyle = '#8B4513';
+                ctx.beginPath();
+                ctx.arc(x+4, y+8, 1, 0, 2*Math.PI);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(x+9, y+12, 0.8, 0, 2*Math.PI);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(x+6, y+15, 1.2, 0, 2*Math.PI);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(x+11, y+6, 0.6, 0, 2*Math.PI);
+                ctx.fill();
+            }
+            
+            // Egg highlight
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(x+5, y+7, 2, 3, 0, 0, 2*Math.PI);
+            ctx.fill();
+        }
+        
         function drawExit(x, y) {
             ctx.fillStyle = '#32CD32';
             ctx.fillRect(x, y, exit.size, exit.size);
@@ -326,8 +403,17 @@
         }
         
         function drawWalls() {
-            ctx.fillStyle = '#8B4513';
-            walls.forEach(wall => ctx.fillRect(wall.x, wall.y, wall.w, wall.h));
+            if (level === 2) {
+                // Rainbow walls for unicorn level
+                const rainbowColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
+                walls.forEach((wall, index) => {
+                    ctx.fillStyle = rainbowColors[index % rainbowColors.length];
+                    ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+                });
+            } else {
+                ctx.fillStyle = '#8B4513';
+                walls.forEach(wall => ctx.fillRect(wall.x, wall.y, wall.w, wall.h));
+            }
         }
         
         function checkCollision(x, y) {
@@ -402,6 +488,32 @@
             });
         }
         
+        function checkFlowerCollision() {
+            flowers.forEach(flower => {
+                if (!flower.collected && 
+                    fairy.x < flower.x + 15 && fairy.x + fairy.size > flower.x &&
+                    fairy.y < flower.y + 15 && fairy.y + fairy.size > flower.y) {
+                    flower.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playBeep();
+                }
+            });
+        }
+        
+        function checkEggCollision() {
+            eggs.forEach(egg => {
+                if (!egg.collected && 
+                    chicken.x < egg.x + 15 && chicken.x + chicken.size > egg.x &&
+                    chicken.y < egg.y + 15 && chicken.y + chicken.size > egg.y) {
+                    egg.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playBeep();
+                }
+            });
+        }
+        
         function checkWin() {
             if (level === 1) {
                 if (bunny.x < exit.x + exit.size && bunny.x + bunny.size > exit.x &&
@@ -451,6 +563,28 @@
                 if (taylor.x < exit.x + exit.size && taylor.x + taylor.size > exit.x &&
                     taylor.y < exit.y + exit.size && taylor.y + taylor.size > exit.y) {
                     if (score === musicItems.length) {
+                        level = 6;
+                        score = 0;
+                        gameWon = false;
+                        resetLevel();
+                        return;
+                    }
+                }
+            } else if (level === 6) {
+                if (fairy.x < exit.x + exit.size && fairy.x + fairy.size > exit.x &&
+                    fairy.y < exit.y + exit.size && fairy.y + fairy.size > exit.y) {
+                    if (score === flowers.length) {
+                        level = 7;
+                        score = 0;
+                        gameWon = false;
+                        resetLevel();
+                        return;
+                    }
+                }
+            } else if (level === 7) {
+                if (chicken.x < exit.x + exit.size && chicken.x + chicken.size > exit.x &&
+                    chicken.y < exit.y + exit.size && chicken.y + chicken.size > exit.y) {
+                    if (score === eggs.length) {
                         gameWon = true;
                         playWin();
                     }
@@ -479,6 +613,14 @@
                 musicItems.forEach(item => item.collected = false);
                 taylor.x = 50; taylor.y = 50;
                 itemNameEl.textContent = 'Music Items';
+            } else if (level === 6) {
+                flowers.forEach(flower => flower.collected = false);
+                fairy.x = 50; fairy.y = 50;
+                itemNameEl.textContent = 'Flowers';
+            } else if (level === 7) {
+                eggs.forEach(egg => egg.collected = false);
+                chicken.x = 50; chicken.y = 50;
+                itemNameEl.textContent = 'Eggs';
             }
             levelEl.textContent = level;
             scoreEl.textContent = score;
@@ -501,7 +643,20 @@
         }
         
         function draw() {
-            ctx.fillStyle = '#90EE90';
+            if (level === 2) {
+                // Rainbow gradient background for unicorn level
+                const gradient = ctx.createLinearGradient(0, 0, 400, 400);
+                gradient.addColorStop(0, '#FF0000');
+                gradient.addColorStop(0.17, '#FF7F00');
+                gradient.addColorStop(0.33, '#FFFF00');
+                gradient.addColorStop(0.5, '#00FF00');
+                gradient.addColorStop(0.67, '#0000FF');
+                gradient.addColorStop(0.83, '#4B0082');
+                gradient.addColorStop(1, '#9400D3');
+                ctx.fillStyle = gradient;
+            } else {
+                ctx.fillStyle = '#90EE90';
+            }
             ctx.fillRect(0, 0, 400, 400);
             
             drawWalls();
@@ -532,6 +687,16 @@
                     if (!item.collected) drawTrash(item.x, item.y, item.type);
                 });
                 drawTaylor(taylor.x, taylor.y);
+            } else if (level === 6) {
+                flowers.forEach(flower => {
+                    if (!flower.collected) drawFlower(flower.x, flower.y, flower.type, flower.color);
+                });
+                drawFairy(fairy.x, fairy.y);
+            } else if (level === 7) {
+                eggs.forEach(egg => {
+                    if (!egg.collected) drawEgg(egg.x, egg.y, egg.color, egg.type);
+                });
+                drawChicken(chicken.x, chicken.y);
             }
             
             if (gameWon) {
@@ -556,8 +721,12 @@
                 newX = raccoon.x; newY = raccoon.y;
             } else if (level === 4) {
                 newX = frog.x; newY = frog.y;
-            } else {
+            } else if (level === 5) {
                 newX = taylor.x; newY = taylor.y;
+            } else if (level === 6) {
+                newX = fairy.x; newY = fairy.y;
+            } else {
+                newX = chicken.x; newY = chicken.y;
             }
             
             switch(e.key) {
@@ -584,10 +753,18 @@
                     frog.x = newX;
                     frog.y = newY;
                     checkFlyCollision();
-                } else {
+                } else if (level === 5) {
                     taylor.x = newX;
                     taylor.y = newY;
                     checkMusicCollision();
+                } else if (level === 6) {
+                    fairy.x = newX;
+                    fairy.y = newY;
+                    checkFlowerCollision();
+                } else {
+                    chicken.x = newX;
+                    chicken.y = newY;
+                    checkEggCollision();
                 }
                 checkWin();
             }
