@@ -12,6 +12,13 @@
 <body>
     <div id="info">Level <span id="level">1</span> | <span id="itemName">Carrots</span>: <span id="score">0</span> | Use arrow keys to move!</div>
     <button id="musicControl" onclick="toggleMusic()">🔇 Music</button>
+    <div id="levelSelect" style="position: absolute; top: 50px; left: 10px;">
+        <button onclick="selectLevel(1)">Level 1: Bunny</button>
+        <button onclick="selectLevel(2)">Level 2: Unicorn</button>
+        <button onclick="selectLevel(3)">Level 3: Raccoon</button>
+        <button onclick="selectLevel(4)">Level 4: Frog</button>
+        <button onclick="selectLevel(5)">Level 5: Taylor</button>
+    </div>
     <canvas id="game" width="400" height="400"></canvas>
 
     <script>
@@ -33,13 +40,25 @@
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
         }
         
-        // Simple chiptune music
+        // Level-specific music
         function playMusic() {
             if (!audioContext) initAudio();
             if (musicPlaying) return;
             
-            const notes = [262, 330, 392, 523, 392, 330]; // C, E, G, C, G, E
-            let noteIndex = 0;
+            let notes, noteIndex = 0;
+            
+            // Different music for each level
+            if (level === 1) {
+                notes = [262, 330, 392, 523, 392, 330]; // Happy bunny music
+            } else if (level === 2) {
+                notes = [523, 659, 784, 1047, 784, 659]; // Magical unicorn music
+            } else if (level === 3) {
+                notes = [220, 277, 330, 440, 330, 277]; // Sneaky raccoon music
+            } else if (level === 4) {
+                notes = [330, 415, 494, 659, 494, 415]; // Bouncy frog music
+            } else {
+                notes = [392, 494, 587, 784, 587, 494]; // Pop star music
+            }
             
             function playNote() {
                 if (!musicPlaying) return;
@@ -51,7 +70,7 @@
                 gainNode.connect(audioContext.destination);
                 
                 oscillator.frequency.setValueAtTime(notes[noteIndex], audioContext.currentTime);
-                oscillator.type = 'square';
+                oscillator.type = level === 5 ? 'sine' : 'square'; // Smoother for Taylor's level
                 
                 gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
                 gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
@@ -84,6 +103,9 @@
         // Game objects
         const bunny = { x: 50, y: 50, size: 12 };
         const unicorn = { x: 50, y: 50, size: 12 };
+        const raccoon = { x: 50, y: 50, size: 12 };
+        const frog = { x: 50, y: 50, size: 12 };
+        const taylor = { x: 50, y: 50, size: 18 };
         const exit = { x: 350, y: 350, size: 30 };
         
         // Level 1: Carrots
@@ -95,7 +117,7 @@
             { x: 350, y: 200, collected: false, color: '#FFD700' }, // Right middle - clear of vertical walls
             { x: 50, y: 350, collected: false, color: '#9370DB' },  // Bottom left - clear of border
             { x: 200, y: 350, collected: false, color: '#FFA500' }, // Bottom middle - between horizontal walls
-            { x: 350, y: 350, collected: false, color: '#FFD700' }  // Bottom right - clear of border
+            { x: 280, y: 350, collected: false, color: '#FFD700' }  // Bottom right - moved away from exit
         ];
         
         // Level 2: Cupcakes
@@ -107,7 +129,43 @@
             { x: 350, y: 200, collected: false, color: '#F0E68C' }, // Yellow cupcake
             { x: 50, y: 350, collected: false, color: '#FFB6C1' },  // Light pink cupcake
             { x: 200, y: 350, collected: false, color: '#ADD8E6' }, // Light blue cupcake
-            { x: 350, y: 350, collected: false, color: '#90EE90' }  // Light green cupcake
+            { x: 280, y: 350, collected: false, color: '#90EE90' }  // Light green cupcake - moved away from exit
+        ];
+        
+        // Level 3: Trash
+        const trash = [
+            { x: 50, y: 50, collected: false, type: '🍌' },   // Banana peel
+            { x: 200, y: 50, collected: false, type: '🍎' },  // Apple core
+            { x: 350, y: 50, collected: false, type: '🥤' },  // Soda can
+            { x: 50, y: 200, collected: false, type: '🗑️' },  // Trash bag
+            { x: 350, y: 200, collected: false, type: '📰' },  // Newspaper
+            { x: 50, y: 350, collected: false, type: '🧃' },  // Juice box
+            { x: 200, y: 350, collected: false, type: '🥫' },  // Can
+            { x: 280, y: 350, collected: false, type: '🦟' }  // Fly (for smelly trash) - moved away from exit
+        ];
+        
+        // Level 4: Flies
+        const flies = [
+            { x: 50, y: 50, collected: false, type: '🦟' },   // Fly
+            { x: 200, y: 50, collected: false, type: '🦟' },  // Fly
+            { x: 350, y: 50, collected: false, type: '🦟' },  // Fly
+            { x: 50, y: 200, collected: false, type: '🦟' },  // Fly
+            { x: 350, y: 200, collected: false, type: '🦟' }, // Fly
+            { x: 50, y: 350, collected: false, type: '🦟' },  // Fly
+            { x: 200, y: 350, collected: false, type: '🦟' }, // Fly
+            { x: 280, y: 350, collected: false, type: '🦟' }  // Fly - moved away from exit
+        ];
+        
+        // Level 5: Music Items
+        const musicItems = [
+            { x: 50, y: 50, collected: false, type: '🎵' },   // Music note
+            { x: 200, y: 50, collected: false, type: '🎸' },  // Guitar
+            { x: 350, y: 50, collected: false, type: '🐱' },  // Cat
+            { x: 50, y: 200, collected: false, type: '💍' },  // Ring
+            { x: 350, y: 200, collected: false, type: '🎤' }, // Microphone
+            { x: 50, y: 350, collected: false, type: '⭐' },  // Star
+            { x: 200, y: 350, collected: false, type: '🎶' }, // Musical notes
+            { x: 280, y: 350, collected: false, type: '💎' }  // Diamond - moved away from exit
         ];
         
         // Maze walls (thinner for more space)
@@ -190,6 +248,25 @@
             ctx.fillText('🦄', x, y+12);
         }
         
+        function drawRaccoon(x, y) {
+            // Simple emoji raccoon
+            ctx.font = '16px Arial';
+            ctx.fillText('🦝', x, y+12);
+        }
+        
+        function drawFrog(x, y) {
+            // Simple emoji frog
+            ctx.font = '16px Arial';
+            ctx.fillText('🐸', x, y+12);
+        }
+        
+        function drawTaylor(x, y) {
+            // Taylor Swift character using downloaded image - 1.5x bigger with aspect ratio
+            const img = new Image();
+            img.src = 'taylor_swift_pic.jpeg';
+            ctx.drawImage(img, x-6, y-6, 36, 36);
+        }
+        
         function drawCarrot(x, y, color = '#FFA500') {
             // Carrot body (triangle shape)
             ctx.fillStyle = color;
@@ -226,6 +303,18 @@
             ctx.fillRect(x+9, y+7, 1, 1);
             ctx.fillRect(x+6, y+9, 1, 1);
             ctx.fillRect(x+8, y+10, 1, 1);
+        }
+        
+        function drawTrash(x, y, type) {
+            // Simple emoji trash
+            ctx.font = '16px Arial';
+            ctx.fillText(type, x+2, y+12);
+        }
+        
+        function drawFly(x, y, type) {
+            // Simple emoji fly
+            ctx.font = '16px Arial';
+            ctx.fillText(type, x+2, y+12);
         }
         
         function drawExit(x, y) {
@@ -274,6 +363,45 @@
             });
         }
         
+        function checkTrashCollision() {
+            trash.forEach(item => {
+                if (!item.collected && 
+                    raccoon.x < item.x + 15 && raccoon.x + raccoon.size > item.x &&
+                    raccoon.y < item.y + 15 && raccoon.y + raccoon.size > item.y) {
+                    item.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playBeep();
+                }
+            });
+        }
+        
+        function checkFlyCollision() {
+            flies.forEach(fly => {
+                if (!fly.collected && 
+                    frog.x < fly.x + 15 && frog.x + frog.size > fly.x &&
+                    frog.y < fly.y + 15 && frog.y + frog.size > fly.y) {
+                    fly.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playBeep();
+                }
+            });
+        }
+        
+        function checkMusicCollision() {
+            musicItems.forEach(item => {
+                if (!item.collected && 
+                    taylor.x < item.x + 15 && taylor.x + taylor.size > item.x &&
+                    taylor.y < item.y + 15 && taylor.y + taylor.size > item.y) {
+                    item.collected = true;
+                    score++;
+                    scoreEl.textContent = score;
+                    playBeep();
+                }
+            });
+        }
+        
         function checkWin() {
             if (level === 1) {
                 if (bunny.x < exit.x + exit.size && bunny.x + bunny.size > exit.x &&
@@ -290,6 +418,39 @@
                 if (unicorn.x < exit.x + exit.size && unicorn.x + unicorn.size > exit.x &&
                     unicorn.y < exit.y + exit.size && unicorn.y + unicorn.size > exit.y) {
                     if (score === cupcakes.length) {
+                        level = 3;
+                        score = 0;
+                        gameWon = false;
+                        resetLevel();
+                        return;
+                    }
+                }
+            } else if (level === 3) {
+                if (raccoon.x < exit.x + exit.size && raccoon.x + raccoon.size > exit.x &&
+                    raccoon.y < exit.y + exit.size && raccoon.y + raccoon.size > exit.y) {
+                    if (score === trash.length) {
+                        level = 4;
+                        score = 0;
+                        gameWon = false;
+                        resetLevel();
+                        return;
+                    }
+                }
+            } else if (level === 4) {
+                if (frog.x < exit.x + exit.size && frog.x + frog.size > exit.x &&
+                    frog.y < exit.y + exit.size && frog.y + frog.size > exit.y) {
+                    if (score === flies.length) {
+                        level = 5;
+                        score = 0;
+                        gameWon = false;
+                        resetLevel();
+                        return;
+                    }
+                }
+            } else if (level === 5) {
+                if (taylor.x < exit.x + exit.size && taylor.x + taylor.size > exit.x &&
+                    taylor.y < exit.y + exit.size && taylor.y + taylor.size > exit.y) {
+                    if (score === musicItems.length) {
                         gameWon = true;
                         playWin();
                     }
@@ -306,9 +467,37 @@
                 cupcakes.forEach(cupcake => cupcake.collected = false);
                 unicorn.x = 50; unicorn.y = 50;
                 itemNameEl.textContent = 'Cupcakes';
+            } else if (level === 3) {
+                trash.forEach(item => item.collected = false);
+                raccoon.x = 50; raccoon.y = 50;
+                itemNameEl.textContent = 'Trash';
+            } else if (level === 4) {
+                flies.forEach(fly => fly.collected = false);
+                frog.x = 50; frog.y = 50;
+                itemNameEl.textContent = 'Flies';
+            } else if (level === 5) {
+                musicItems.forEach(item => item.collected = false);
+                taylor.x = 50; taylor.y = 50;
+                itemNameEl.textContent = 'Music Items';
             }
             levelEl.textContent = level;
             scoreEl.textContent = score;
+            
+            // Restart music with new level's theme - properly stop old music first
+            if (musicPlaying) {
+                stopMusic();
+                setTimeout(() => {
+                    if (musicPlaying) return; // Don't restart if user stopped it
+                    playMusic();
+                }, 200);
+            }
+        }
+        
+        function selectLevel(newLevel) {
+            level = newLevel;
+            score = 0;
+            gameWon = false;
+            resetLevel();
         }
         
         function draw() {
@@ -328,6 +517,21 @@
                     if (!cupcake.collected) drawCupcake(cupcake.x, cupcake.y, cupcake.color);
                 });
                 drawUnicorn(unicorn.x, unicorn.y);
+            } else if (level === 3) {
+                trash.forEach(item => {
+                    if (!item.collected) drawTrash(item.x, item.y, item.type);
+                });
+                drawRaccoon(raccoon.x, raccoon.y);
+            } else if (level === 4) {
+                flies.forEach(fly => {
+                    if (!fly.collected) drawFly(fly.x, fly.y, fly.type);
+                });
+                drawFrog(frog.x, frog.y);
+            } else if (level === 5) {
+                musicItems.forEach(item => {
+                    if (!item.collected) drawTrash(item.x, item.y, item.type);
+                });
+                drawTaylor(taylor.x, taylor.y);
             }
             
             if (gameWon) {
@@ -346,8 +550,14 @@
             
             if (level === 1) {
                 newX = bunny.x; newY = bunny.y;
-            } else {
+            } else if (level === 2) {
                 newX = unicorn.x; newY = unicorn.y;
+            } else if (level === 3) {
+                newX = raccoon.x; newY = raccoon.y;
+            } else if (level === 4) {
+                newX = frog.x; newY = frog.y;
+            } else {
+                newX = taylor.x; newY = taylor.y;
             }
             
             switch(e.key) {
@@ -362,10 +572,22 @@
                     bunny.x = newX;
                     bunny.y = newY;
                     checkCarrotCollision();
-                } else {
+                } else if (level === 2) {
                     unicorn.x = newX;
                     unicorn.y = newY;
                     checkCupcakeCollision();
+                } else if (level === 3) {
+                    raccoon.x = newX;
+                    raccoon.y = newY;
+                    checkTrashCollision();
+                } else if (level === 4) {
+                    frog.x = newX;
+                    frog.y = newY;
+                    checkFlyCollision();
+                } else {
+                    taylor.x = newX;
+                    taylor.y = newY;
+                    checkMusicCollision();
                 }
                 checkWin();
             }
