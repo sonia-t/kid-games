@@ -12,15 +12,7 @@
 <body>
     <div id="info">Level <span id="level">1</span> | <span id="itemName">Carrots</span>: <span id="score">0</span> | Use arrow keys to move!</div>
     <button id="musicControl" onclick="toggleMusic()">🔇 Music</button>
-    <div id="levelSelect" style="position: absolute; top: 50px; left: 10px;">
-        <button onclick="selectLevel(1)">Level 1: Bunny</button>
-        <button onclick="selectLevel(2)">Level 2: Unicorn</button>
-        <button onclick="selectLevel(3)">Level 3: Raccoon</button>
-        <button onclick="selectLevel(4)">Level 4: Frog</button>
-        <button onclick="selectLevel(5)">Level 5: Taylor</button>
-        <button onclick="selectLevel(6)">Level 6: Fairy</button>
-        <button onclick="selectLevel(7)">Level 7: Chicken</button>
-    </div>
+    <div id="levelSelect" style="position: absolute; top: 50px; left: 10px;"></div>
     <canvas id="game" width="400" height="400"></canvas>
 
     <script>
@@ -30,285 +22,98 @@
         const levelEl = document.getElementById('level');
         const itemNameEl = document.getElementById('itemName');
         const musicBtn = document.getElementById('musicControl');
+        const levelSelect = document.getElementById('levelSelect');
         
-        let score = 0;
-        let level = 1;
-        let gameWon = false;
-        let musicPlaying = false;
-        let audioContext, musicSource;
+        let score = 0, level = 1, gameWon = false, musicPlaying = false, audioContext;
         
-        // Initialize audio
-        function initAudio() {
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        
-        // Level-specific music
-        function playMusic() {
-            if (!audioContext) initAudio();
-            if (musicPlaying) return;
-            
-            let notes, noteIndex = 0;
-            
-            // Different music for each level
-            if (level === 1) {
-                notes = [262, 330, 392, 523, 392, 330]; // Happy bunny music
-            } else if (level === 2) {
-                notes = [523, 659, 784, 1047, 784, 659]; // Magical unicorn music
-            } else if (level === 3) {
-                notes = [220, 277, 330, 440, 330, 277]; // Sneaky raccoon music
-            } else if (level === 4) {
-                notes = [330, 415, 494, 659, 494, 415]; // Bouncy frog music
-            } else {
-                notes = [392, 494, 587, 784, 587, 494]; // Pop star music
-            }
-            
-            function playNote() {
-                if (!musicPlaying) return;
-                
-                const oscillator = audioContext.createOscillator();
-                const gainNode = audioContext.createGain();
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioContext.destination);
-                
-                oscillator.frequency.setValueAtTime(notes[noteIndex], audioContext.currentTime);
-                oscillator.type = level === 5 ? 'sine' : 'square'; // Smoother for Taylor's level
-                
-                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-                
-                oscillator.start(audioContext.currentTime);
-                oscillator.stop(audioContext.currentTime + 0.5);
-                
-                noteIndex = (noteIndex + 1) % notes.length;
-                setTimeout(playNote, 600);
-            }
-            
-            musicPlaying = true;
-            musicBtn.textContent = '🔊 Music';
-            playNote();
-        }
-        
-        function stopMusic() {
-            musicPlaying = false;
-            musicBtn.textContent = '🔇 Music';
-        }
-        
-        function toggleMusic() {
-            if (musicPlaying) {
-                stopMusic();
-            } else {
-                playMusic();
-            }
-        }
+        // Game configuration
+        const levels = [
+            { name: 'Bunny', char: '🐰', itemName: 'Carrots', items: 'carrots', music: [262, 330, 392, 523, 392, 330] },
+            { name: 'Unicorn', char: '🦄', itemName: 'Cupcakes', items: 'cupcakes', music: [523, 659, 784, 1047, 784, 659], rainbow: true },
+            { name: 'Raccoon', char: '🦝', itemName: 'Trash', items: 'trash', music: [220, 277, 330, 440, 330, 277] },
+            { name: 'Frog', char: '🐸', itemName: 'Flies', items: 'flies', music: [330, 415, 494, 659, 494, 415] },
+            { name: 'Taylor', char: '👩‍🎤', itemName: 'Music Items', items: 'musicItems', music: [392, 494, 587, 784, 587, 494] },
+            { name: 'Fairy', char: '🧚', itemName: 'Flowers', items: 'flowers', music: [523, 659, 784, 1047, 784, 659] },
+            { name: 'Chicken', char: '🐔', itemName: 'Eggs', items: 'eggs', music: [330, 415, 494, 659, 494, 415] }
+        ];
         
         // Game objects
-        const bunny = { x: 50, y: 50, size: 12 };
-        const unicorn = { x: 50, y: 50, size: 12 };
-        const raccoon = { x: 50, y: 50, size: 12 };
-        const frog = { x: 50, y: 50, size: 12 };
-        const taylor = { x: 50, y: 50, size: 18 };
-        const fairy = { x: 50, y: 50, size: 16 };
-        const chicken = { x: 50, y: 50, size: 14 };
+        const characters = levels.map(() => ({ x: 50, y: 50, size: 12 }));
+        characters[4].size = 18; // Taylor bigger
+        characters[5].size = 16; // Fairy
+        characters[6].size = 14; // Chicken
         const exit = { x: 350, y: 350, size: 30 };
         
-        // Level 1: Carrots
-        const carrots = [
-            { x: 50, y: 50, collected: false, color: '#FFA500' },   // Start area - clear of all walls
-            { x: 200, y: 50, collected: false, color: '#FFD700' },  // Top middle - between horizontal walls
-            { x: 350, y: 50, collected: false, color: '#9370DB' },  // Top right - clear of border
-            { x: 50, y: 200, collected: false, color: '#FFA500' },  // Left middle - clear of vertical walls
-            { x: 350, y: 200, collected: false, color: '#FFD700' }, // Right middle - clear of vertical walls
-            { x: 50, y: 350, collected: false, color: '#9370DB' },  // Bottom left - clear of border
-            { x: 200, y: 350, collected: false, color: '#FFA500' }, // Bottom middle - between horizontal walls
-            { x: 280, y: 350, collected: false, color: '#FFD700' }  // Bottom right - moved away from exit
-        ];
+        // Items for each level
+        const items = {
+            carrots: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, color: ['#FFA500', '#FFD700', '#9370DB', '#FFA500', '#FFD700', '#9370DB', '#FFA500', '#FFD700'][i] })),
+            cupcakes: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, color: ['#FF69B4', '#87CEEB', '#98FB98', '#DDA0DD', '#F0E68C', '#FFB6C1', '#ADD8E6', '#90EE90'][i] })),
+            trash: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, type: ['🍌', '🍎', '🥤', '🗑️', '📰', '🧃', '🥫', '🦟'][i] })),
+            flies: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, type: '🦟' })),
+            musicItems: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, type: ['🎵', '🎸', '🐱', '💍', '🎤', '⭐', '🎶', '💎'][i] })),
+            flowers: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, type: ['🌹', '🌻', '🌷', '🌼', '🌸', '🌺', '🌿', '🌱'][i], color: ['#FF0000', '#FFD700', '#FF69B4', '#FFFF00', '#FFB6C1', '#FF1493', '#228B22', '#32CD32'][i] })),
+            eggs: Array.from({length: 8}, (_, i) => ({ x: [50, 200, 350, 50, 350, 50, 200, 280][i], y: [50, 50, 50, 200, 200, 350, 350, 350][i], collected: false, color: ['#F5F5DC', '#D2B48C', '#B0E0E6', '#F0E68C', '#DEB887', '#F5DEB3', '#DDA0DD', '#F4A460'][i], type: ['white', 'brown', 'blue', 'yellow', 'tan', 'cream', 'speckled', 'buff'][i] }))
+        };
         
-        // Level 2: Cupcakes
-        const cupcakes = [
-            { x: 50, y: 50, collected: false, color: '#FF69B4' },   // Pink cupcake
-            { x: 200, y: 50, collected: false, color: '#87CEEB' },  // Blue cupcake
-            { x: 350, y: 50, collected: false, color: '#98FB98' },  // Green cupcake
-            { x: 50, y: 200, collected: false, color: '#DDA0DD' },  // Purple cupcake
-            { x: 350, y: 200, collected: false, color: '#F0E68C' }, // Yellow cupcake
-            { x: 50, y: 350, collected: false, color: '#FFB6C1' },  // Light pink cupcake
-            { x: 200, y: 350, collected: false, color: '#ADD8E6' }, // Light blue cupcake
-            { x: 280, y: 350, collected: false, color: '#90EE90' }  // Light green cupcake - moved away from exit
-        ];
-        
-        // Level 3: Trash
-        const trash = [
-            { x: 50, y: 50, collected: false, type: '🍌' },   // Banana peel
-            { x: 200, y: 50, collected: false, type: '🍎' },  // Apple core
-            { x: 350, y: 50, collected: false, type: '🥤' },  // Soda can
-            { x: 50, y: 200, collected: false, type: '🗑️' },  // Trash bag
-            { x: 350, y: 200, collected: false, type: '📰' },  // Newspaper
-            { x: 50, y: 350, collected: false, type: '🧃' },  // Juice box
-            { x: 200, y: 350, collected: false, type: '🥫' },  // Can
-            { x: 280, y: 350, collected: false, type: '🦟' }  // Fly (for smelly trash) - moved away from exit
-        ];
-        
-        // Level 4: Flies
-        const flies = [
-            { x: 50, y: 50, collected: false, type: '🦟' },   // Fly
-            { x: 200, y: 50, collected: false, type: '🦟' },  // Fly
-            { x: 350, y: 50, collected: false, type: '🦟' },  // Fly
-            { x: 50, y: 200, collected: false, type: '🦟' },  // Fly
-            { x: 350, y: 200, collected: false, type: '🦟' }, // Fly
-            { x: 50, y: 350, collected: false, type: '🦟' },  // Fly
-            { x: 200, y: 350, collected: false, type: '🦟' }, // Fly
-            { x: 280, y: 350, collected: false, type: '🦟' }  // Fly - moved away from exit
-        ];
-        
-        // Level 5: Music Items
-        const musicItems = [
-            { x: 50, y: 50, collected: false, type: '🎵' },   // Music note
-            { x: 200, y: 50, collected: false, type: '🎸' },  // Guitar
-            { x: 350, y: 50, collected: false, type: '🐱' },  // Cat
-            { x: 50, y: 200, collected: false, type: '💍' },  // Ring
-            { x: 350, y: 200, collected: false, type: '🎤' }, // Microphone
-            { x: 50, y: 350, collected: false, type: '⭐' },  // Star
-            { x: 200, y: 350, collected: false, type: '🎶' }, // Musical notes
-            { x: 280, y: 350, collected: false, type: '💎' }  // Diamond - moved away from exit
-        ];
-        
-        // Level 6: Flowers
-        const flowers = [
-            { x: 50, y: 50, collected: false, type: '🌹', color: '#FF0000' },   // Red rose
-            { x: 200, y: 50, collected: false, type: '🌻', color: '#FFD700' },  // Yellow sunflower
-            { x: 350, y: 50, collected: false, type: '🌷', color: '#FF69B4' },  // Pink tulip
-            { x: 50, y: 200, collected: false, type: '🌼', color: '#FFFF00' },  // Yellow daisy
-            { x: 350, y: 200, collected: false, type: '🌸', color: '#FFB6C1' }, // Cherry blossom
-            { x: 50, y: 350, collected: false, type: '🌺', color: '#FF1493' },  // Hibiscus
-            { x: 200, y: 350, collected: false, type: '🌿', color: '#228B22' }, // Green fern
-            { x: 280, y: 350, collected: false, type: '🌱', color: '#32CD32' }  // Sprout - moved away from exit
-        ];
-        
-        // Level 7: Eggs
-        const eggs = [
-            { x: 50, y: 50, collected: false, color: '#F5F5DC', type: 'white' },   // White egg
-            { x: 200, y: 50, collected: false, color: '#D2B48C', type: 'brown' },  // Brown egg
-            { x: 350, y: 50, collected: false, color: '#B0E0E6', type: 'blue' },  // Light blue egg
-            { x: 50, y: 200, collected: false, color: '#F0E68C', type: 'yellow' },  // Light yellow egg
-            { x: 350, y: 200, collected: false, color: '#DEB887', type: 'tan' }, // Tan egg
-            { x: 50, y: 350, collected: false, color: '#F5DEB3', type: 'cream' },  // Cream egg
-            { x: 200, y: 350, collected: false, color: '#DDA0DD', type: 'speckled' }, // Speckled egg
-            { x: 280, y: 350, collected: false, color: '#F4A460', type: 'buff' }  // Buff egg - moved away from exit
-        ];
-        
-        // Maze walls (thinner for more space)
+        // Maze walls
         const walls = [
-            // Outer border
-            { x: 0, y: 0, w: 400, h: 10 },
-            { x: 0, y: 390, w: 400, h: 10 },
-            { x: 0, y: 0, w: 10, h: 400 },
-            { x: 390, y: 0, w: 10, h: 400 },
-            
-            // Horizontal walls (thinner)
-            { x: 100, y: 80, w: 100, h: 10 },
-            { x: 50, y: 120, w: 80, h: 10 },
-            { x: 200, y: 160, w: 80, h: 10 },
-            { x: 100, y: 200, w: 100, h: 10 },
-            { x: 50, y: 240, w: 80, h: 10 },
-            { x: 200, y: 280, w: 80, h: 10 },
-            { x: 100, y: 320, w: 100, h: 10 },
-            
-            // Vertical walls (thinner)
-            { x: 120, y: 80, w: 10, h: 60 },
-            { x: 280, y: 120, w: 10, h: 60 },
-            { x: 180, y: 200, w: 10, h: 60 },
-            { x: 80, y: 240, w: 10, h: 40 },
-            { x: 320, y: 280, w: 10, h: 40 }
+            { x: 0, y: 0, w: 400, h: 10 }, { x: 0, y: 390, w: 400, h: 10 }, { x: 0, y: 0, w: 10, h: 400 }, { x: 390, y: 0, w: 10, h: 400 },
+            { x: 100, y: 80, w: 100, h: 10 }, { x: 50, y: 120, w: 80, h: 10 }, { x: 200, y: 160, w: 80, h: 10 }, { x: 100, y: 200, w: 100, h: 10 },
+            { x: 50, y: 240, w: 80, h: 10 }, { x: 200, y: 280, w: 80, h: 10 }, { x: 100, y: 320, w: 100, h: 10 },
+            { x: 120, y: 80, w: 10, h: 60 }, { x: 280, y: 120, w: 10, h: 60 }, { x: 180, y: 200, w: 10, h: 60 }, { x: 80, y: 240, w: 10, h: 40 }, { x: 320, y: 280, w: 10, h: 40 }
         ];
         
-        // Enhanced sound effects
-        function playBeep() {
+        // Create level buttons
+        levels.forEach((l, i) => {
+            const btn = document.createElement('button');
+            btn.textContent = `Level ${i+1}: ${l.name}`;
+            btn.onclick = () => selectLevel(i+1);
+            levelSelect.appendChild(btn);
+        });
+        
+        // Audio functions
+        function initAudio() { audioContext = new (window.AudioContext || window.webkitAudioContext)(); }
+        
+        function playNote(freq, duration = 0.5) {
             if (!audioContext) initAudio();
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
-            
-            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-            oscillator.type = 'sine';
-            
-            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
-            
-            oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.2);
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain).connect(audioContext.destination);
+            osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+            osc.type = level === 5 ? 'sine' : 'square';
+            gain.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            osc.start(audioContext.currentTime);
+            osc.stop(audioContext.currentTime + duration);
         }
         
-        function playWin() {
-            if (!audioContext) initAudio();
-            const notes = [523, 659, 784, 1047]; // C, E, G, C (higher octave)
-            
-            notes.forEach((note, index) => {
-                setTimeout(() => {
-                    const oscillator = audioContext.createOscillator();
-                    const gainNode = audioContext.createGain();
-                    
-                    oscillator.connect(gainNode);
-                    gainNode.connect(audioContext.destination);
-                    
-                    oscillator.frequency.setValueAtTime(note, audioContext.currentTime);
-                    oscillator.type = 'sine';
-                    
-                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
-                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-                    
-                    oscillator.start(audioContext.currentTime);
-                    oscillator.stop(audioContext.currentTime + 0.3);
-                }, index * 200);
-            });
+        function playMusic() {
+            if (musicPlaying) return;
+            musicPlaying = true;
+            musicBtn.textContent = '🔊 Music';
+            const notes = levels[level-1].music;
+            let i = 0;
+            const play = () => {
+                if (!musicPlaying) return;
+                playNote(notes[i]);
+                i = (i + 1) % notes.length;
+                setTimeout(play, 600);
+            };
+            play();
         }
         
-        function drawBunny(x, y) {
-            // Simple emoji bunny
-            ctx.font = '16px Arial';
-            ctx.fillText('🐰', x, y+12);
+        function stopMusic() { musicPlaying = false; musicBtn.textContent = '🔇 Music'; }
+        function toggleMusic() { musicPlaying ? stopMusic() : playMusic(); }
+        function playBeep() { playNote(800, 0.2); }
+        function playWin() { [523, 659, 784, 1047].forEach((n, i) => setTimeout(() => playNote(n, 0.3), i * 200)); }
+        
+        // Drawing functions
+        function drawChar(char, x, y) { 
+            ctx.font = '16px Arial'; 
+            ctx.fillText(char, x, y+12); 
         }
         
-        function drawUnicorn(x, y) {
-            // Simple emoji unicorn
-            ctx.font = '16px Arial';
-            ctx.fillText('🦄', x, y+12);
-        }
-        
-        function drawRaccoon(x, y) {
-            // Simple emoji raccoon
-            ctx.font = '16px Arial';
-            ctx.fillText('🦝', x, y+12);
-        }
-        
-        function drawFrog(x, y) {
-            // Simple emoji frog
-            ctx.font = '16px Arial';
-            ctx.fillText('🐸', x, y+12);
-        }
-        
-        function drawTaylor(x, y) {
-            // Taylor Swift character using downloaded image - 1.5x bigger with aspect ratio
-            const img = new Image();
-            img.src = 'images/taylor_swift_pic.jpeg';
-            ctx.drawImage(img, x-6, y-6, 36, 36);
-        }
-        
-        function drawFairy(x, y) {
-            // Simple emoji fairy
-            ctx.font = '16px Arial';
-            ctx.fillText('🧚', x, y+12);
-        }
-        
-        function drawChicken(x, y) {
-            // Simple emoji chicken
-            ctx.font = '16px Arial';
-            ctx.fillText('🐔', x, y+12);
-        }
-        
-        function drawCarrot(x, y, color = '#FFA500') {
-            // Carrot body (triangle shape)
+        function drawCarrot(x, y, color) {
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.moveTo(x+7, y+15);
@@ -316,98 +121,58 @@
             ctx.lineTo(x+12, y+5);
             ctx.closePath();
             ctx.fill();
-            
-            // Carrot top (leaves)
             ctx.fillStyle = '#228B22';
-            ctx.fillRect(x+5, y+2, 4, 6);
-            ctx.fillRect(x+3, y+4, 2, 4);
-            ctx.fillRect(x+9, y+4, 2, 4);
+            [x+5, x+3, x+9].forEach(px => ctx.fillRect(px, y+2, 4, 6));
         }
         
-        function drawCupcake(x, y, color = '#FF69B4') {
-            // Cupcake base (circle)
+        function drawCupcake(x, y, color) {
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.arc(x+7, y+12, 6, 0, 2*Math.PI);
             ctx.fill();
-            
-            // Cupcake frosting (squiggly top)
             ctx.fillStyle = '#FFF';
             ctx.beginPath();
             ctx.arc(x+7, y+8, 4, 0, 2*Math.PI);
             ctx.fill();
-            
-            // Sprinkles
             ctx.fillStyle = '#FFD700';
-            ctx.fillRect(x+5, y+6, 1, 1);
-            ctx.fillRect(x+9, y+7, 1, 1);
-            ctx.fillRect(x+6, y+9, 1, 1);
-            ctx.fillRect(x+8, y+10, 1, 1);
-        }
-        
-        function drawTrash(x, y, type) {
-            // Simple emoji trash
-            ctx.font = '16px Arial';
-            ctx.fillText(type, x+2, y+12);
-        }
-        
-        function drawFly(x, y, type) {
-            // Simple emoji fly
-            ctx.font = '16px Arial';
-            ctx.fillText(type, x+2, y+12);
-        }
-        
-        function drawFlower(x, y, type, color) {
-            // Simple emoji flower
-            ctx.font = '16px Arial';
-            ctx.fillText(type, x+2, y+12);
+            [[x+5, y+6], [x+9, y+7], [x+6, y+9], [x+8, y+10]].forEach(([px, py]) => ctx.fillRect(px, py, 1, 1));
         }
         
         function drawEgg(x, y, color, type) {
-            // Egg shape
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.ellipse(x+7, y+10, 6, 8, 0, 0, 2*Math.PI);
             ctx.fill();
-            
-            // Speckles for speckled egg
             if (type === 'speckled') {
                 ctx.fillStyle = '#8B4513';
-                ctx.beginPath();
-                ctx.arc(x+4, y+8, 1, 0, 2*Math.PI);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(x+9, y+12, 0.8, 0, 2*Math.PI);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(x+6, y+15, 1.2, 0, 2*Math.PI);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(x+11, y+6, 0.6, 0, 2*Math.PI);
-                ctx.fill();
+                [[x+4, y+8, 1], [x+9, y+12, 0.8], [x+6, y+15, 1.2], [x+11, y+6, 0.6]].forEach(([px, py, r]) => {
+                    ctx.beginPath();
+                    ctx.arc(px, py, r, 0, 2*Math.PI);
+                    ctx.fill();
+                });
             }
-            
-            // Egg highlight
             ctx.fillStyle = '#FFFFFF';
             ctx.beginPath();
             ctx.ellipse(x+5, y+7, 2, 3, 0, 0, 2*Math.PI);
             ctx.fill();
         }
         
-        function drawExit(x, y) {
-            ctx.fillStyle = '#32CD32';
-            ctx.fillRect(x, y, exit.size, exit.size);
-            ctx.fillStyle = '#FFF';
-            ctx.font = '20px Arial';
-            ctx.fillText('EXIT', x+5, y+20);
+        function drawItem(item, levelType) {
+            if (item.collected) return;
+            switch(levelType) {
+                case 'carrots': drawCarrot(item.x, item.y, item.color); break;
+                case 'cupcakes': drawCupcake(item.x, item.y, item.color); break;
+                case 'trash': case 'flies': case 'musicItems': drawChar(item.type, item.x, item.y); break;
+                case 'flowers': drawChar(item.type, item.x, item.y); break;
+                case 'eggs': drawEgg(item.x, item.y, item.color, item.type); break;
+            }
         }
         
         function drawWalls() {
             if (level === 2) {
-                // Rainbow walls for unicorn level
-                const rainbowColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
-                walls.forEach((wall, index) => {
-                    ctx.fillStyle = rainbowColors[index % rainbowColors.length];
+                const colors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
+                walls.forEach((wall, i) => {
+                    ctx.fillStyle = colors[i % colors.length];
                     ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
                 });
             } else {
@@ -416,97 +181,25 @@
             }
         }
         
+        function drawExit() {
+            ctx.fillStyle = '#32CD32';
+            ctx.fillRect(exit.x, exit.y, exit.size, exit.size);
+            ctx.fillStyle = '#FFF';
+            ctx.font = '20px Arial';
+            ctx.fillText('EXIT', exit.x+5, exit.y+20);
+        }
+        
+        // Game logic
         function checkCollision(x, y) {
-            return walls.some(wall => 
-                x < wall.x + wall.w && x + bunny.size > wall.x &&
-                y < wall.y + wall.h && y + bunny.size > wall.y
-            );
+            return walls.some(wall => x < wall.x + wall.w && x + characters[level-1].size > wall.x && y < wall.y + wall.h && y + characters[level-1].size > wall.y);
         }
         
-        function checkCarrotCollision() {
-            carrots.forEach(carrot => {
-                if (!carrot.collected && 
-                    bunny.x < carrot.x + 15 && bunny.x + bunny.size > carrot.x &&
-                    bunny.y < carrot.y + 15 && bunny.y + bunny.size > carrot.y) {
-                    carrot.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkCupcakeCollision() {
-            cupcakes.forEach(cupcake => {
-                if (!cupcake.collected && 
-                    unicorn.x < cupcake.x + 15 && unicorn.x + unicorn.size > cupcake.x &&
-                    unicorn.y < cupcake.y + 15 && unicorn.y + unicorn.size > cupcake.y) {
-                    cupcake.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkTrashCollision() {
-            trash.forEach(item => {
-                if (!item.collected && 
-                    raccoon.x < item.x + 15 && raccoon.x + raccoon.size > item.x &&
-                    raccoon.y < item.y + 15 && raccoon.y + raccoon.size > item.y) {
+        function checkCollisions() {
+            const char = characters[level-1];
+            const levelItems = items[levels[level-1].items];
+            levelItems.forEach(item => {
+                if (!item.collected && char.x < item.x + 15 && char.x + char.size > item.x && char.y < item.y + 15 && char.y + char.size > item.y) {
                     item.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkFlyCollision() {
-            flies.forEach(fly => {
-                if (!fly.collected && 
-                    frog.x < fly.x + 15 && frog.x + frog.size > fly.x &&
-                    frog.y < fly.y + 15 && frog.y + frog.size > fly.y) {
-                    fly.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkMusicCollision() {
-            musicItems.forEach(item => {
-                if (!item.collected && 
-                    taylor.x < item.x + 15 && taylor.x + taylor.size > item.x &&
-                    taylor.y < item.y + 15 && taylor.y + taylor.size > item.y) {
-                    item.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkFlowerCollision() {
-            flowers.forEach(flower => {
-                if (!flower.collected && 
-                    fairy.x < flower.x + 15 && fairy.x + fairy.size > flower.x &&
-                    fairy.y < flower.y + 15 && fairy.y + fairy.size > flower.y) {
-                    flower.collected = true;
-                    score++;
-                    scoreEl.textContent = score;
-                    playBeep();
-                }
-            });
-        }
-        
-        function checkEggCollision() {
-            eggs.forEach(egg => {
-                if (!egg.collected && 
-                    chicken.x < egg.x + 15 && chicken.x + chicken.size > egg.x &&
-                    chicken.y < egg.y + 15 && chicken.y + chicken.size > egg.y) {
-                    egg.collected = true;
                     score++;
                     scoreEl.textContent = score;
                     playBeep();
@@ -515,76 +208,15 @@
         }
         
         function checkWin() {
-            if (level === 1) {
-                if (bunny.x < exit.x + exit.size && bunny.x + bunny.size > exit.x &&
-                    bunny.y < exit.y + exit.size && bunny.y + bunny.size > exit.y) {
-                    if (score === carrots.length) {
-                        level = 2;
+            const char = characters[level-1];
+            if (char.x < exit.x + exit.size && char.x + char.size > exit.x && char.y < exit.y + exit.size && char.y + char.size > exit.y) {
+                const levelItems = items[levels[level-1].items];
+                if (score === levelItems.length) {
+                    if (level < levels.length) {
+                        level++;
                         score = 0;
-                        gameWon = false;
                         resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 2) {
-                if (unicorn.x < exit.x + exit.size && unicorn.x + unicorn.size > exit.x &&
-                    unicorn.y < exit.y + exit.size && unicorn.y + unicorn.size > exit.y) {
-                    if (score === cupcakes.length) {
-                        level = 3;
-                        score = 0;
-                        gameWon = false;
-                        resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 3) {
-                if (raccoon.x < exit.x + exit.size && raccoon.x + raccoon.size > exit.x &&
-                    raccoon.y < exit.y + exit.size && raccoon.y + raccoon.size > exit.y) {
-                    if (score === trash.length) {
-                        level = 4;
-                        score = 0;
-                        gameWon = false;
-                        resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 4) {
-                if (frog.x < exit.x + exit.size && frog.x + frog.size > exit.x &&
-                    frog.y < exit.y + exit.size && frog.y + frog.size > exit.y) {
-                    if (score === flies.length) {
-                        level = 5;
-                        score = 0;
-                        gameWon = false;
-                        resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 5) {
-                if (taylor.x < exit.x + exit.size && taylor.x + taylor.size > exit.x &&
-                    taylor.y < exit.y + exit.size && taylor.y + taylor.size > exit.y) {
-                    if (score === musicItems.length) {
-                        level = 6;
-                        score = 0;
-                        gameWon = false;
-                        resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 6) {
-                if (fairy.x < exit.x + exit.size && fairy.x + fairy.size > exit.x &&
-                    fairy.y < exit.y + exit.size && fairy.y + fairy.size > exit.y) {
-                    if (score === flowers.length) {
-                        level = 7;
-                        score = 0;
-                        gameWon = false;
-                        resetLevel();
-                        return;
-                    }
-                }
-            } else if (level === 7) {
-                if (chicken.x < exit.x + exit.size && chicken.x + chicken.size > exit.x &&
-                    chicken.y < exit.y + exit.size && chicken.y + chicken.size > exit.y) {
-                    if (score === eggs.length) {
+                    } else {
                         gameWon = true;
                         playWin();
                     }
@@ -593,45 +225,16 @@
         }
         
         function resetLevel() {
-            if (level === 1) {
-                carrots.forEach(carrot => carrot.collected = false);
-                bunny.x = 50; bunny.y = 50;
-                itemNameEl.textContent = 'Carrots';
-            } else if (level === 2) {
-                cupcakes.forEach(cupcake => cupcake.collected = false);
-                unicorn.x = 50; unicorn.y = 50;
-                itemNameEl.textContent = 'Cupcakes';
-            } else if (level === 3) {
-                trash.forEach(item => item.collected = false);
-                raccoon.x = 50; raccoon.y = 50;
-                itemNameEl.textContent = 'Trash';
-            } else if (level === 4) {
-                flies.forEach(fly => fly.collected = false);
-                frog.x = 50; frog.y = 50;
-                itemNameEl.textContent = 'Flies';
-            } else if (level === 5) {
-                musicItems.forEach(item => item.collected = false);
-                taylor.x = 50; taylor.y = 50;
-                itemNameEl.textContent = 'Music Items';
-            } else if (level === 6) {
-                flowers.forEach(flower => flower.collected = false);
-                fairy.x = 50; fairy.y = 50;
-                itemNameEl.textContent = 'Flowers';
-            } else if (level === 7) {
-                eggs.forEach(egg => egg.collected = false);
-                chicken.x = 50; chicken.y = 50;
-                itemNameEl.textContent = 'Eggs';
-            }
+            const levelItems = items[levels[level-1].items];
+            levelItems.forEach(item => item.collected = false);
+            characters[level-1].x = 50;
+            characters[level-1].y = 50;
+            itemNameEl.textContent = levels[level-1].itemName;
             levelEl.textContent = level;
             scoreEl.textContent = score;
-            
-            // Restart music with new level's theme - properly stop old music first
             if (musicPlaying) {
                 stopMusic();
-                setTimeout(() => {
-                    if (musicPlaying) return; // Don't restart if user stopped it
-                    playMusic();
-                }, 200);
+                setTimeout(() => { if (!musicPlaying) playMusic(); }, 200);
             }
         }
         
@@ -643,16 +246,11 @@
         }
         
         function draw() {
+            // Background
             if (level === 2) {
-                // Rainbow gradient background for unicorn level
                 const gradient = ctx.createLinearGradient(0, 0, 400, 400);
-                gradient.addColorStop(0, '#FF0000');
-                gradient.addColorStop(0.17, '#FF7F00');
-                gradient.addColorStop(0.33, '#FFFF00');
-                gradient.addColorStop(0.5, '#00FF00');
-                gradient.addColorStop(0.67, '#0000FF');
-                gradient.addColorStop(0.83, '#4B0082');
-                gradient.addColorStop(1, '#9400D3');
+                ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'].forEach((color, i) => 
+                    gradient.addColorStop(i/6, color));
                 ctx.fillStyle = gradient;
             } else {
                 ctx.fillStyle = '#90EE90';
@@ -660,43 +258,19 @@
             ctx.fillRect(0, 0, 400, 400);
             
             drawWalls();
-            drawExit(exit.x, exit.y);
+            drawExit();
             
-            if (level === 1) {
-                carrots.forEach(carrot => {
-                    if (!carrot.collected) drawCarrot(carrot.x, carrot.y, carrot.color);
-                });
-                drawBunny(bunny.x, bunny.y);
-            } else if (level === 2) {
-                cupcakes.forEach(cupcake => {
-                    if (!cupcake.collected) drawCupcake(cupcake.x, cupcake.y, cupcake.color);
-                });
-                drawUnicorn(unicorn.x, unicorn.y);
-            } else if (level === 3) {
-                trash.forEach(item => {
-                    if (!item.collected) drawTrash(item.x, item.y, item.type);
-                });
-                drawRaccoon(raccoon.x, raccoon.y);
-            } else if (level === 4) {
-                flies.forEach(fly => {
-                    if (!fly.collected) drawFly(fly.x, fly.y, fly.type);
-                });
-                drawFrog(frog.x, frog.y);
-            } else if (level === 5) {
-                musicItems.forEach(item => {
-                    if (!item.collected) drawTrash(item.x, item.y, item.type);
-                });
-                drawTaylor(taylor.x, taylor.y);
-            } else if (level === 6) {
-                flowers.forEach(flower => {
-                    if (!flower.collected) drawFlower(flower.x, flower.y, flower.type, flower.color);
-                });
-                drawFairy(fairy.x, fairy.y);
-            } else if (level === 7) {
-                eggs.forEach(egg => {
-                    if (!egg.collected) drawEgg(egg.x, egg.y, egg.color, egg.type);
-                });
-                drawChicken(chicken.x, chicken.y);
+            // Draw items and character
+            const levelItems = items[levels[level-1].items];
+            levelItems.forEach(item => drawItem(item, levels[level-1].items));
+            
+            // Special case for Taylor Swift
+            if (level === 5) {
+                const img = new Image();
+                img.src = 'images/taylor_swift_pic.jpeg';
+                ctx.drawImage(img, characters[level-1].x-6, characters[level-1].y-6, 36, 36);
+            } else {
+                drawChar(levels[level-1].char, characters[level-1].x, characters[level-1].y);
             }
             
             if (gameWon) {
@@ -708,26 +282,11 @@
             }
         }
         
+        // Input handling
         document.addEventListener('keydown', (e) => {
             if (gameWon) return;
-            
-            let newX, newY;
-            
-            if (level === 1) {
-                newX = bunny.x; newY = bunny.y;
-            } else if (level === 2) {
-                newX = unicorn.x; newY = unicorn.y;
-            } else if (level === 3) {
-                newX = raccoon.x; newY = raccoon.y;
-            } else if (level === 4) {
-                newX = frog.x; newY = frog.y;
-            } else if (level === 5) {
-                newX = taylor.x; newY = taylor.y;
-            } else if (level === 6) {
-                newX = fairy.x; newY = fairy.y;
-            } else {
-                newX = chicken.x; newY = chicken.y;
-            }
+            const char = characters[level-1];
+            let newX = char.x, newY = char.y;
             
             switch(e.key) {
                 case 'ArrowUp': newY -= 20; break;
@@ -737,35 +296,9 @@
             }
             
             if (!checkCollision(newX, newY)) {
-                if (level === 1) {
-                    bunny.x = newX;
-                    bunny.y = newY;
-                    checkCarrotCollision();
-                } else if (level === 2) {
-                    unicorn.x = newX;
-                    unicorn.y = newY;
-                    checkCupcakeCollision();
-                } else if (level === 3) {
-                    raccoon.x = newX;
-                    raccoon.y = newY;
-                    checkTrashCollision();
-                } else if (level === 4) {
-                    frog.x = newX;
-                    frog.y = newY;
-                    checkFlyCollision();
-                } else if (level === 5) {
-                    taylor.x = newX;
-                    taylor.y = newY;
-                    checkMusicCollision();
-                } else if (level === 6) {
-                    fairy.x = newX;
-                    fairy.y = newY;
-                    checkFlowerCollision();
-                } else {
-                    chicken.x = newX;
-                    chicken.y = newY;
-                    checkEggCollision();
-                }
+                char.x = newX;
+                char.y = newY;
+                checkCollisions();
                 checkWin();
             }
         });

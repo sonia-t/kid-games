@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Guessing Game</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+        .word-display {
+            font-size: 3em;
+            font-weight: bold;
+            color: #2d3748;
+            margin: 30px 0;
+            letter-spacing: 10px;
+        }
+        .clue {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 1.2em;
+            color: #4a5568;
+        }
+        .input-section {
+            margin: 20px 0;
+        }
+        input {
+            font-size: 2em;
+            width: 60px;
+            height: 60px;
+            text-align: center;
+            border: 3px solid #cbd5e0;
+            border-radius: 10px;
+            margin: 0 5px;
+            text-transform: uppercase;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: scale(1.05);
+            background: #5a67d8;
+        }
+        .message {
+            font-size: 1.3em;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 2px solid #9ae6b4;
+        }
+        .error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 2px solid #feb2b2;
+        }
+        .score {
+            font-size: 1.5em;
+            color: #4a5568;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 Word Guessing Game</h1>
+        <div class="score">Score: <span id="score">0</span></div>
+        <div class="word-display" id="wordDisplay"></div>
+        <div class="clue" id="clue"></div>
+        <div class="input-section" id="inputSection"></div>
+        <button onclick="checkAnswer()">Check Answer</button>
+        <button onclick="newGame()">New Word</button>
+        <div id="message"></div>
+    </div>
+
+    <script>
+        const words = [
+            {
+                word: "LOVE",
+                clues: [
+                    "This is the first letter of an animal that has the biggest mane (Lion)",
+                    "This letter is in the middle of 'DOG'",
+                    "This letter sounds like 'VEE'",
+                    "This letter is the last letter of 'PIE'"
+                ]
+            },
+            {
+                word: "STAR",
+                clues: [
+                    "This letter makes a 'SSS' sound like a snake",
+                    "This letter is in the word 'CAT'",
+                    "This letter is the first letter of 'APPLE'",
+                    "This letter is in the word 'CAR'"
+                ]
+            },
+            {
+                word: "CAKE",
+                clues: [
+                    "This letter is the first letter of 'CAT'",
+                    "This letter is the first letter of 'APPLE'",
+                    "This letter is in the word 'KITE'",
+                    "This letter is the last letter of 'PIE'"
+                ]
+            },
+            {
+                word: "BIRD",
+                clues: [
+                    "This letter is the first letter of 'BALL'",
+                    "This letter is in the word 'SIT'",
+                    "This letter is in the word 'CAR'",
+                    "This letter is the first letter of 'DOG'"
+                ]
+            }
+        ];
+
+        let currentWord;
+        let currentLetterIndex = 0;
+        let score = 0;
+
+        function newGame() {
+            currentWord = words[Math.floor(Math.random() * words.length)];
+            currentLetterIndex = 0;
+            updateDisplay();
+            document.getElementById('message').innerHTML = '';
+        }
+
+        function updateDisplay() {
+            const wordDisplay = document.getElementById('wordDisplay');
+            const clue = document.getElementById('clue');
+            const inputSection = document.getElementById('inputSection');
+
+            // Show word with blanks
+            let display = '';
+            for (let i = 0; i < currentWord.word.length; i++) {
+                if (i < currentLetterIndex) {
+                    display += currentWord.word[i] + ' ';
+                } else {
+                    display += '_ ';
+                }
+            }
+            wordDisplay.textContent = display;
+
+            // Show current clue
+            if (currentLetterIndex < currentWord.clues.length) {
+                clue.textContent = `Clue ${currentLetterIndex + 1}: ${currentWord.clues[currentLetterIndex]}`;
+            }
+
+            // Create input for current letter
+            inputSection.innerHTML = `
+                <label for="letterInput">Enter the letter for blank ${currentLetterIndex + 1}:</label><br>
+                <input type="text" id="letterInput" maxlength="1" placeholder="?" 
+                       onkeypress="if(event.key==='Enter') checkAnswer()">
+            `;
+            document.getElementById('letterInput').focus();
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('letterInput');
+            const userLetter = input.value.toUpperCase();
+            const correctLetter = currentWord.word[currentLetterIndex];
+
+            if (userLetter === correctLetter) {
+                currentLetterIndex++;
+                score += 10;
+                document.getElementById('score').textContent = score;
+                
+                if (currentLetterIndex >= currentWord.word.length) {
+                    showMessage(`🎉 Great job! You guessed the word "${currentWord.word}"!`, 'success');
+                    setTimeout(newGame, 2000);
+                } else {
+                    showMessage('✅ Correct! Great job!', 'success');
+                    setTimeout(() => {
+                        updateDisplay();
+                        document.getElementById('message').innerHTML = '';
+                    }, 1000);
+                }
+            } else {
+                showMessage(`❌ Try again! The letter should be "${correctLetter}"`, 'error');
+            }
+            input.value = '';
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = text;
+            messageDiv.className = `message ${type}`;
+        }
+
+        // Start the game
+        newGame();
+    </script>
+</body>
+</html>
